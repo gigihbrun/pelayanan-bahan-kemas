@@ -100,13 +100,13 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 
 /* ===== Etiket (dipakai di pratinjau dan cetak), mengikuti form QA-FM-S5.02-004 ===== */
 .label {
-  --lw: 96mm; --lh: 88mm; --fs: 9.5pt; --hh: 14mm; --sh: 14mm;
+  --lw: 96mm; --lh: 92mm; --fs: 9.5pt; --hh: 14mm; --sh: 14mm;
   width: var(--lw); height: var(--lh); font-size: var(--fs);
   background: #fff; color: #000; border: 0.35mm solid #000;
   display: flex; flex-direction: column; overflow: hidden;
   font-family: Arial, Helvetica, sans-serif; break-inside: avoid; page-break-inside: avoid; flex: none;
 }
-.label[data-size="s68"] { --lw: 96mm; --lh: 68mm; --fs: 8pt; --hh: 11mm; --sh: 11mm; }
+.label[data-size="s68"] { --lw: 96mm; --lh: 68mm; --fs: 8pt; --hh: 10mm; --sh: 10mm; }
 .label[data-size="a6"] { --lw: 148mm; --lh: 105mm; --fs: 12pt; --hh: 17mm; --sh: 18mm; }
 .lb-head { height: var(--hh); display: flex; align-items: center; justify-content: space-between; gap: 2mm; padding: 0 2.5mm; border-bottom: 0.35mm solid #000; }
 .ht { font-weight: 700; line-height: 1.4; min-width: 0; }
@@ -177,6 +177,12 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
               <input id="jumlah" type="number" inputmode="decimal" min="0" step="any" required>
             </div>
             <div class="field">
+              <label for="koli">Koli</label>
+              <input id="koli" type="text" inputmode="numeric">
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
               <label for="satuan">Satuan</label>
               <input id="satuan" type="text" list="daftar-satuan">
               <datalist id="daftar-satuan">
@@ -185,12 +191,12 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
                 <option value="tube"></option><option value="strip"></option><option value="kg"></option>
               </datalist>
             </div>
+            <div class="field">
+              <label for="salinan">Jumlah etiket dicetak</label>
+              <input id="salinan" type="number" min="1" max="99" step="1" value="1">
+            </div>
           </div>
-          <div class="field" style="max-width:50%">
-            <label for="salinan">Jumlah etiket dicetak</label>
-            <input id="salinan" type="number" min="1" max="99" step="1" value="1">
-          </div>
-          <p class="hint">Isian awal adalah contoh. Ganti dengan data yang sebenarnya.</p>
+          <p class="hint">Isian awal adalah contoh. Ganti dengan data yang sebenarnya. Tekan Enter untuk pindah ke kolom berikutnya. Enter di kolom terakhir menambahkan etiket ke daftar cetak.</p>
           <div class="actions">
             <button type="button" class="primary" id="btnPrint">Cetak etiket</button>
             <button type="button" id="btnAdd">Tambah ke daftar cetak</button>
@@ -225,7 +231,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       <section class="panel" aria-labelledby="h-prev">
         <h2 id="h-prev">Pratinjau dan ukuran</h2>
         <div class="seg" role="radiogroup" aria-label="Ukuran etiket">
-          <label><input type="radio" name="size" value="s88" checked><span>96 × 88 mm, 6 per A4</span></label>
+          <label><input type="radio" name="size" value="s92" checked><span>96 × 92 mm, 6 per A4</span></label>
           <label><input type="radio" name="size" value="s68"><span>96 × 68 mm, 8 per A4, ringkas</span></label>
           <label><input type="radio" name="size" value="a6"><span>148 × 105 mm, 2 per A4</span></label>
         </div>
@@ -251,11 +257,11 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 <script>
 (function () {
   var KEY = 'etiket-bahan-kemas-v2';
-  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'satuan', 'salinan'];
+  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'satuan', 'salinan'];
   var REQUIRED = { produk: 'Nama produk', batch: 'No. batch', bahan: 'Nama BK', item: 'Item number', lot: 'No. LOT BK', jumlah: 'Jumlah' };
-  var PER_PAGE = { s88: 6, s68: 8, a6: 2 };
+  var PER_PAGE = { s92: 6, s68: 8, a6: 2 };
   var queue = [];
-  var size = 's88';
+  var size = 's92';
   var printed = false;
   window.addEventListener('beforeprint', function () { printed = true; });
   var kop = { kode: 'QA-FM-S5.02-004 REV.00', judul: 'PELAYANAN BAHAN KEMAS', logo: '' };
@@ -293,8 +299,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 
   function labelHTML(d) {
     var qty = fmtQty(d.jumlah);
-    var unit = d.satuan && d.satuan.trim() ? ' ' + esc(d.satuan.trim()) : '';
-    var jumlah = qty ? esc(qty) + unit : '&nbsp;';
+    var jumlah = qty ? esc(qty) : '&nbsp;';
     var logo = kop.logo ? '<img src="' + kop.logo + '" alt="Logo">' : '<span class="ph">LOGO</span>';
     return '' +
       '<div class="label" data-size="' + size + '">' +
@@ -309,6 +314,8 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
           row('Item Number', val(d.item)) +
           row('No. Lot BK', val(d.lot)) +
           row('Jumlah', jumlah) +
+          row('Koli', val(d.koli)) +
+          row('Satuan', val(d.satuan)) +
         '</div>' +
         '<div class="lb-sign"><div>Paraf/Tgl Petugas</div><div>Paraf/Tgl Pengawas</div></div>' +
       '</div>';
@@ -354,7 +361,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       var li = document.createElement('li');
       li.innerHTML =
         '<div><div class="t">' + esc(it.produk) + ' / ' + esc(it.bahan) + '</div>' +
-        '<div class="m">Batch ' + esc(it.batch) + ', LOT ' + esc(it.lot) + ', ' + esc(fmtQty(it.jumlah)) + ' ' + esc(it.satuan || '') + ', ' + copies(it) + ' etiket</div></div>' +
+        '<div class="m">Batch ' + esc(it.batch) + ', LOT ' + esc(it.lot) + ', ' + esc(fmtQty(it.jumlah)) + ' ' + esc(it.satuan || '') + (it.koli ? ', ' + esc(it.koli) + ' koli' : '') + ', ' + copies(it) + ' etiket</div></div>' +
         '<div class="btns"><button type="button" class="small" data-act="edit" data-i="' + i + '">Ubah</button>' +
         '<button type="button" class="small" data-act="del" data-i="' + i + '">Hapus</button></div>';
       ul.appendChild(li);
@@ -379,6 +386,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
     renderQueue();
     save();
     say('Etiket ditambahkan ke daftar cetak.');
+    return true;
   }
 
   function doPrint() {
@@ -447,7 +455,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       writeForm({
         produk: 'Paracetamol Tablet 500 mg', batch: 'PCT-26-0112',
         bahan: 'Aluminium Foil Strip 500 mg', item: 'PM-ALF-0012', lot: 'LOT-2611-045',
-        jumlah: '12500', satuan: 'lembar', salinan: '1'
+        jumlah: '12500', koli: '5', satuan: 'lembar', salinan: '1'
       });
     }
     $('kode').value = kop.kode;
@@ -461,6 +469,32 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
         renderPreview();
         save();
       });
+    });
+    IDS.forEach(function (id, i) {
+      var el = $(id);
+      var last = i === IDS.length - 1;
+      el.setAttribute('enterkeyhint', last ? 'done' : 'next');
+      el.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        var go = function () {
+          if (last) {
+            if (addToQueue()) { $(IDS[0]).focus(); $(IDS[0]).select(); }
+          } else {
+            var nx = $(IDS[i + 1]);
+            nx.focus();
+            if (nx.select) nx.select();
+          }
+        };
+        if (id === 'satuan') { setTimeout(go, 0); return; }
+        e.preventDefault();
+        go();
+      });
+    });
+    $('kode').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); $('judul').focus(); }
+    });
+    $('judul').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); $('judul').blur(); }
     });
     ['kode', 'judul'].forEach(function (id) {
       $(id).addEventListener('input', function () {
