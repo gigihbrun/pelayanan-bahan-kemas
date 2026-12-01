@@ -224,7 +224,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
               </div>
             </div>
           </div>
-          <p class="hint">Isian awal adalah contoh. Ganti dengan data yang sebenarnya. Tekan Enter untuk pindah ke kolom berikutnya. Enter di kolom terakhir menambahkan etiket ke daftar cetak.</p>
+          <p class="hint">Isian awal adalah contoh. Ganti dengan data yang sebenarnya. Tekan Enter untuk pindah ke kolom berikutnya. Enter di kolom terakhir menambahkan etiket ke daftar cetak. Jumlah, Koli, Eceran, dan Satuan harus terisi agar bisa masuk daftar cetak; kolom yang kosong tampil sebagai tanda - di etiket. Ketik - jika kolom tidak dipakai.</p>
           <div class="actions">
             <button type="button" class="primary" id="btnPrint">Cetak etiket</button>
             <button type="button" id="btnAdd">Tambah ke daftar cetak</button>
@@ -287,6 +287,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
   var KEY = 'etiket-bahan-kemas-v2';
   var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'eceran', 'satuan', 'salinan', 'tglPetugas', 'tglPengawas'];
   var REQUIRED = { produk: 'Nama produk', batch: 'No. batch', bahan: 'Nama BK', item: 'Item number', lot: 'No. LOT BK', jumlah: 'Jumlah' };
+  var STRICT = { produk: 'Nama produk', batch: 'No. batch', bahan: 'Nama BK', item: 'Item number', lot: 'No. LOT BK', jumlah: 'Jumlah', koli: 'Koli', eceran: 'Eceran', satuan: 'Satuan' };
   var PER_PAGE = { s92: 6, s68: 8, a6: 2 };
   var queue = [];
   var size = 's92';
@@ -304,8 +305,12 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
+  var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function fmtShort(v) {
-    return v ? String(v).split('-').reverse().join('/') : '';
+    if (!v) return '';
+    var p = String(v).split('-');
+    var m = BULAN[parseInt(p[1], 10) - 1];
+    return m ? p[2] + '/' + m + '/' + p[0] : '';
   }
   function fmtQty(v) {
     var n = Number(v);
@@ -313,6 +318,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
     return n.toLocaleString('id-ID', { maximumFractionDigits: 3 });
   }
   function val(x) { return x && String(x).trim() ? esc(String(x).trim()) : '&nbsp;'; }
+  function dash(x) { return x && String(x).trim() ? esc(String(x).trim()) : '-'; }
 
   function readForm() {
     var d = {};
@@ -339,7 +345,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 
   function labelHTML(d) {
     var qty = fmtQty(d.jumlah);
-    var jumlah = qty ? esc(qty) : '&nbsp;';
+    var jumlah = qty ? esc(qty) : '-';
     var logo = kop.logo ? '<img src="' + kop.logo + '" alt="Logo">' : '<span class="ph">LOGO</span>';
     return '' +
       '<div class="label" data-size="' + size + '">' +
@@ -354,8 +360,8 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
           row('Item Number', val(d.item)) +
           row('No. Lot BK', val(d.lot)) +
           row('Jumlah', jumlah) +
-          row2('Koli', val(d.koli), 'Eceran', val(d.eceran)) +
-          row('Satuan', val(d.satuan)) +
+          row2('Koli', dash(d.koli), 'Eceran', dash(d.eceran)) +
+          row('Satuan', dash(d.satuan)) +
         '</div>' +
         '<div class="lb-sign">' +
           '<div><span>Paraf/Tgl Petugas</span><span class="dt">' + esc(fmtShort(d.tglPetugas)) + '</span></div>' +
@@ -364,9 +370,11 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       '</div>';
   }
 
-  function missing(d) {
+  function missing(d, strict) {
     var list = [];
-    Object.keys(REQUIRED).forEach(function (id) {
+    var req = strict ? STRICT : REQUIRED;
+    Object.keys(STRICT).forEach(function (id) { $(id).setAttribute('aria-invalid', 'false'); });
+    Object.keys(req).forEach(function (id) {
       var v = String(d[id] == null ? '' : d[id]).trim();
       var bad = v === '' || (id === 'jumlah' && !(Number(v) > 0));
       $(id).setAttribute('aria-invalid', bad ? 'true' : 'false');
@@ -418,9 +426,9 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 
   function addToQueue() {
     var d = readForm();
-    var m = missing(d);
+    var m = missing(d, true);
     if (m.length) {
-      say('Lengkapi dulu: ' + m.map(function (id) { return REQUIRED[id]; }).join(', ') + '.', true);
+      say('Belum bisa ditambahkan ke daftar cetak. Lengkapi dulu: ' + m.map(function (id) { return STRICT[id]; }).join(', ') + '. Jika Koli, Eceran, atau Satuan tidak dipakai, ketik tanda -.', true);
       $(m[0]).focus();
       return;
     }
