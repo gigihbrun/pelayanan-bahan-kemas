@@ -57,6 +57,8 @@ body {
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; min-width: 0; }
 .grid2 .field { margin-bottom: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.grid3 .field { margin-bottom: 0; }
 .field label { font-size: 0.82rem; font-weight: 600; }
 .field input[type="text"], .field input[type="number"], .field select {
   font: inherit; color: var(--fg); background: var(--bg);
@@ -116,6 +118,8 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 .lb-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0.8mm 2.5mm 1mm; }
 .r { flex: 1; min-height: 0; display: grid; grid-template-columns: 6.6em 1.1em minmax(0, 1fr); align-items: end; border-bottom: 0.25mm dotted #000; }
 .r > span { padding-bottom: 0.5mm; }
+.r.two { grid-template-columns: 6.6em 1.1em minmax(0, 1fr) 4em 1.1em minmax(0, 1fr); }
+.r.two > span:nth-child(4) { padding-left: 2mm; }
 .r .k { white-space: nowrap; }
 .r .v { font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; overflow: hidden; max-height: 100%; }
 .lb-sign { display: grid; grid-template-columns: 1fr 1fr; height: var(--sh); border-top: 0.35mm solid #000; }
@@ -171,7 +175,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
               <input id="lot" type="text" required>
             </div>
           </div>
-          <div class="grid2">
+          <div class="grid3">
             <div class="field">
               <label for="jumlah">Jumlah</label>
               <input id="jumlah" type="number" inputmode="decimal" min="0" step="any" required>
@@ -179,6 +183,10 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
             <div class="field">
               <label for="koli">Koli</label>
               <input id="koli" type="text" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="eceran">Eceran</label>
+              <input id="eceran" type="text" inputmode="numeric">
             </div>
           </div>
           <div class="grid2">
@@ -257,7 +265,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 <script>
 (function () {
   var KEY = 'etiket-bahan-kemas-v2';
-  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'satuan', 'salinan'];
+  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'eceran', 'satuan', 'salinan'];
   var REQUIRED = { produk: 'Nama produk', batch: 'No. batch', bahan: 'Nama BK', item: 'Item number', lot: 'No. LOT BK', jumlah: 'Jumlah' };
   var PER_PAGE = { s92: 6, s68: 8, a6: 2 };
   var queue = [];
@@ -297,6 +305,11 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
     return '<div class="r"><span class="k">' + k + '</span><span>:</span><span class="v">' + v + '</span></div>';
   }
 
+  function row2(k1, v1, k2, v2) {
+    return '<div class="r two"><span class="k">' + k1 + '</span><span>:</span><span class="v">' + v1 + '</span>' +
+      '<span class="k">' + k2 + '</span><span>:</span><span class="v">' + v2 + '</span></div>';
+  }
+
   function labelHTML(d) {
     var qty = fmtQty(d.jumlah);
     var jumlah = qty ? esc(qty) : '&nbsp;';
@@ -314,7 +327,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
           row('Item Number', val(d.item)) +
           row('No. Lot BK', val(d.lot)) +
           row('Jumlah', jumlah) +
-          row('Koli', val(d.koli)) +
+          row2('Koli', val(d.koli), 'Eceran', val(d.eceran)) +
           row('Satuan', val(d.satuan)) +
         '</div>' +
         '<div class="lb-sign"><div>Paraf/Tgl Petugas</div><div>Paraf/Tgl Pengawas</div></div>' +
@@ -361,7 +374,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       var li = document.createElement('li');
       li.innerHTML =
         '<div><div class="t">' + esc(it.produk) + ' / ' + esc(it.bahan) + '</div>' +
-        '<div class="m">Batch ' + esc(it.batch) + ', LOT ' + esc(it.lot) + ', ' + esc(fmtQty(it.jumlah)) + ' ' + esc(it.satuan || '') + (it.koli ? ', ' + esc(it.koli) + ' koli' : '') + ', ' + copies(it) + ' etiket</div></div>' +
+        '<div class="m">Batch ' + esc(it.batch) + ', LOT ' + esc(it.lot) + ', ' + esc(fmtQty(it.jumlah)) + ' ' + esc(it.satuan || '') + (it.koli ? ', ' + esc(it.koli) + ' koli' : '') + (it.eceran ? ', eceran ' + esc(it.eceran) : '') + ', ' + copies(it) + ' etiket</div></div>' +
         '<div class="btns"><button type="button" class="small" data-act="edit" data-i="' + i + '">Ubah</button>' +
         '<button type="button" class="small" data-act="del" data-i="' + i + '">Hapus</button></div>';
       ul.appendChild(li);
@@ -455,7 +468,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
       writeForm({
         produk: 'Paracetamol Tablet 500 mg', batch: 'PCT-26-0112',
         bahan: 'Aluminium Foil Strip 500 mg', item: 'PM-ALF-0012', lot: 'LOT-2611-045',
-        jumlah: '12500', koli: '5', satuan: 'lembar', salinan: '1'
+        jumlah: '12500', koli: '5', eceran: '200', satuan: 'lembar', salinan: '1'
       });
     }
     $('kode').value = kop.kode;
