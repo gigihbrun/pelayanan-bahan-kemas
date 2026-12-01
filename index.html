@@ -59,8 +59,9 @@ body {
 .grid2 .field { margin-bottom: 0; }
 .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .grid3 .field { margin-bottom: 0; }
+.dbtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .field label { font-size: 0.82rem; font-weight: 600; }
-.field input[type="text"], .field input[type="number"], .field select {
+.field input[type="text"], .field input[type="number"], .field input[type="date"], .field select {
   font: inherit; color: var(--fg); background: var(--bg);
   border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; width: 100%; min-width: 0;
 }
@@ -102,14 +103,14 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 
 /* ===== Etiket (dipakai di pratinjau dan cetak), mengikuti form QA-FM-S5.02-004 ===== */
 .label {
-  --lw: 96mm; --lh: 92mm; --fs: 9.5pt; --hh: 14mm; --sh: 14mm;
+  --lw: 96mm; --lh: 92mm; --fs: 9.5pt; --hh: 12mm; --sh: 20mm;
   width: var(--lw); height: var(--lh); font-size: var(--fs);
   background: #fff; color: #000; border: 0.35mm solid #000;
   display: flex; flex-direction: column; overflow: hidden;
   font-family: Arial, Helvetica, sans-serif; break-inside: avoid; page-break-inside: avoid; flex: none;
 }
-.label[data-size="s68"] { --lw: 96mm; --lh: 68mm; --fs: 8pt; --hh: 10mm; --sh: 10mm; }
-.label[data-size="a6"] { --lw: 148mm; --lh: 105mm; --fs: 12pt; --hh: 17mm; --sh: 18mm; }
+.label[data-size="s68"] { --lw: 96mm; --lh: 68mm; --fs: 8pt; --hh: 9mm; --sh: 14mm; }
+.label[data-size="a6"] { --lw: 148mm; --lh: 105mm; --fs: 12pt; --hh: 15mm; --sh: 28mm; }
 .lb-head { height: var(--hh); display: flex; align-items: center; justify-content: space-between; gap: 2mm; padding: 0 2.5mm; border-bottom: 0.35mm solid #000; }
 .ht { font-weight: 700; line-height: 1.4; min-width: 0; }
 .logo { display: flex; align-items: center; justify-content: flex-end; height: 100%; padding: 1.5mm 0; }
@@ -123,7 +124,8 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 .r .k { white-space: nowrap; }
 .r .v { font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; overflow: hidden; max-height: 100%; }
 .lb-sign { display: grid; grid-template-columns: 1fr 1fr; height: var(--sh); border-top: 0.35mm solid #000; }
-.lb-sign div { text-align: center; padding-top: 1.2mm; }
+.lb-sign div { display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 1.2mm 0 1mm; }
+.lb-sign .dt { font-weight: 700; }
 .lb-sign div + div { border-left: 0.25mm solid #000; }
 
 #printArea { display: none; }
@@ -204,6 +206,24 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
               <input id="salinan" type="number" min="1" max="99" step="1" value="1">
             </div>
           </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="tglPetugas">Tanggal paraf petugas</label>
+              <input id="tglPetugas" type="date">
+              <div class="dbtns">
+                <button type="button" class="small" data-today="tglPetugas">Hari ini</button>
+                <button type="button" class="small ghost" data-clear="tglPetugas">Kosongkan</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="tglPengawas">Tanggal paraf pengawas</label>
+              <input id="tglPengawas" type="date">
+              <div class="dbtns">
+                <button type="button" class="small" data-today="tglPengawas">Hari ini</button>
+                <button type="button" class="small ghost" data-clear="tglPengawas">Kosongkan</button>
+              </div>
+            </div>
+          </div>
           <p class="hint">Isian awal adalah contoh. Ganti dengan data yang sebenarnya. Tekan Enter untuk pindah ke kolom berikutnya. Enter di kolom terakhir menambahkan etiket ke daftar cetak.</p>
           <div class="actions">
             <button type="button" class="primary" id="btnPrint">Cetak etiket</button>
@@ -265,7 +285,7 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
 <script>
 (function () {
   var KEY = 'etiket-bahan-kemas-v2';
-  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'eceran', 'satuan', 'salinan'];
+  var IDS = ['produk', 'batch', 'bahan', 'item', 'lot', 'jumlah', 'koli', 'eceran', 'satuan', 'salinan', 'tglPetugas', 'tglPengawas'];
   var REQUIRED = { produk: 'Nama produk', batch: 'No. batch', bahan: 'Nama BK', item: 'Item number', lot: 'No. LOT BK', jumlah: 'Jumlah' };
   var PER_PAGE = { s92: 6, s68: 8, a6: 2 };
   var queue = [];
@@ -279,6 +299,13 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtShort(v) {
+    return v ? String(v).split('-').reverse().join('/') : '';
   }
   function fmtQty(v) {
     var n = Number(v);
@@ -330,7 +357,10 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
           row2('Koli', val(d.koli), 'Eceran', val(d.eceran)) +
           row('Satuan', val(d.satuan)) +
         '</div>' +
-        '<div class="lb-sign"><div>Paraf/Tgl Petugas</div><div>Paraf/Tgl Pengawas</div></div>' +
+        '<div class="lb-sign">' +
+          '<div><span>Paraf/Tgl Petugas</span><span class="dt">' + esc(fmtShort(d.tglPetugas)) + '</span></div>' +
+          '<div><span>Paraf/Tgl Pengawas</span><span class="dt">' + esc(fmtShort(d.tglPengawas)) + '</span></div>' +
+        '</div>' +
       '</div>';
   }
 
@@ -471,6 +501,8 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
         jumlah: '12500', koli: '5', eceran: '200', satuan: 'lembar', salinan: '1'
       });
     }
+    $('tglPetugas').value = todayISO();
+    $('tglPengawas').value = todayISO();
     $('kode').value = kop.kode;
     $('judul').value = kop.judul;
     var radio = document.querySelector('input[name="size"][value="' + size + '"]');
@@ -531,11 +563,25 @@ button.small { padding: 5px 9px; font-size: 0.82rem; font-weight: 500; }
         save();
       });
     });
+    document.querySelectorAll('[data-today]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $(b.getAttribute('data-today')).value = todayISO();
+        renderPreview();
+        save();
+      });
+    });
+    document.querySelectorAll('[data-clear]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $(b.getAttribute('data-clear')).value = '';
+        renderPreview();
+        save();
+      });
+    });
     $('form').addEventListener('submit', function (e) { e.preventDefault(); });
     $('btnPrint').addEventListener('click', doPrint);
     $('btnAdd').addEventListener('click', addToQueue);
     $('btnClear').addEventListener('click', function () {
-      writeForm({ salinan: '1' });
+      writeForm({ salinan: '1', tglPetugas: todayISO(), tglPengawas: todayISO() });
       IDS.forEach(function (id) { $(id).setAttribute('aria-invalid', 'false'); });
       renderPreview();
       save();
